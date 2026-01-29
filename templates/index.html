@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор панорам</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav>
+        <div class="container nav-container">
+            <a href="/" class="logo">Генератор панорам</a>
+            <ul class="nav-links">
+                <li><a href="/" class="active">Главная</a></li>
+                <li><a href="/map">Карта</a></li>
+                <li><a href="/generate">Генератор</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Главный контент -->
+    <main class="main-content">
+        <div class="container">
+            <div class="card">
+                <h1>Генератор панорамных изображений</h1>
+                <p class="mt-2">Выберите координаты на карте и сгенерируйте панорамное изображение.</p>
+
+                <div class="mt-2">
+                    <a href="/map" class="btn">Перейти к карте</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Как это работает</h2>
+                <ol class="mt-1">
+                    <li>Перейдите на страницу с картой</li>
+                    <li>Выберите точку на карте</li>
+                    <li>Скопируйте координаты</li>
+                    <li>Вставьте координаты в генератор</li>
+                    <li>Получите панорамное изображение</li>
+                </ol>
+            </div>
+        </div>
+    </main>
+
+    <!-- Футер -->
+    <footer>
+        <div class="container">
+            <p>Генератор панорамных изображений</p>
+        </div>
+    </footer>
+</body>
+</html>

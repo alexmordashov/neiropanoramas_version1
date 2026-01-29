@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор - Генератор панорам</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav>
+        <div class="container nav-container">
+            <a href="/" class="logo">Генератор панорам</a>
+            <ul class="nav-links">
+                <li><a href="/">Главная</a></li>
+                <li><a href="/map">Карта</a></li>
+                <li><a href="/generate" class="active">Генератор</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="container">
+            <div class="card">
+                <h1>Генерация панорамы</h1>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    <!-- Форма -->
+                    <div>
+                        <form method="POST" action="/generate">
+                            <div class="form-group">
+                                <label>Широта</label>
+                                <input type="text" name="latitude" class="form-control"
+                                       value="{{ request.args.get('lat', '55.755819') }}" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Долгота</label>
+                                <input type="text" name="longitude" class="form-control"
+                                       value="{{ request.args.get('lng', '37.617644') }}" required>
+                            </div>
+
+                            <button type="submit" class="btn">Сгенерировать</button>
+                            <a href="/map" class="btn" style="background: #666;">Выбрать на карте</a>
+                        </form>
+
+                        <!--<div class="card mt-2">
+                            <h3>Формат координат</h3>
+                            <p>Широта: 55.755819</p>
+                            <p>Долгота: 37.617644</p>
+                        </div>-->
+                    </div>
+
+                    <!-- Результат -->
+                    <div>
+                        {% if coords %}
+                        <div class="coordinates mb-1">
+                            <strong>Координаты:</strong> {{ coords }}
+                        </div>
+                        {% endif %}
+
+                        {% if image_url %}
+                        <div>
+                            <img src="{{ image_url }}" alt="Панорама" class="panorama-image">
+
+                            <div class="mt-2">
+                                <a href="{{ image_url }}" class="btn" download>Скачать</a>
+                                <a href="/generate" class="btn" style="background: #666;">Новая генерация</a>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="card" style="text-align: center; padding: 3rem;">
+                            <p>Введите координаты и нажмите "Сгенерировать"</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Футер -->
+    <footer>
+        <div class="container">
+            <p>Генератор панорамных изображений</p>
+        </div>
+    </footer>
+</body>
+</html>

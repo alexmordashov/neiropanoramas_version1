@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта - Генератор панорам</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map {
+            width: 100%;
+            height: 500px;
+            border: 1px solid #ddd;
+        }
+
+        #message {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #000;
+            color: white;
+            padding: 10px;
+            display: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav>
+        <div class="container nav-container">
+            <a href="/" class="logo">Генератор панорам</a>
+            <ul class="nav-links">
+                <li><a href="/">Главная</a></li>
+                <li><a href="/map" class="active">Карта</a></li>
+                <li><a href="/generate">Генератор</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="container">
+            <div class="card">
+                <h1>Интерактивная карта</h1>
+                <p class="mt-1">Кликните на карте, чтобы выбрать координаты для генерации панорамы.</p>
+
+                <div id="controls" class="mb-2">
+                    <div class="form-group">
+                        <input type="text" id="search" class="form-control" placeholder="Поиск места...">
+                    </div>
+                    <button onclick="searchLocation()" class="btn mb-1">Найти</button>
+                    <button onclick="getMyLocation()" class="btn">Мое местоположение</button>
+
+                    <div class="mt-2">
+                        <div class="coordinates" id="coords">55.755819, 37.617644</div>
+                        <button onclick="copyCoords()" class="btn mt-1">Копировать координаты</button>
+                        <a id="generateLink" href="/generate" class="btn mt-1">Сгенерировать панораму</a>
+                    </div>
+                </div>
+
+                <div id="map"></div>
+
+                <div class="card mt-2">
+                    <h3>Инструкция</h3>
+                    <p>1. Кликните на карте для выбора точки</p>
+                    <p>2. Скопируйте координаты или нажмите "Сгенерировать"</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Футер -->
+    <footer>
+        <div class="container">
+            <p>Картографические данные © OpenStreetMap contributors</p>
+        </div>
+    </footer>
+
+    <!-- Сообщения -->
+    <div id="message"></div>
+
+    <!-- Подключаем Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Глобальные переменные
+        let map;
+        let currentMarker;
+        let currentCoords = { lat: 55.755819, lng: 37.617644 };
+
+        // Инициализация карты
+        function initMap() {
+            try {
+                // Создаем карту
+                map = L.map('map').setView([55.755819, 37.617644], 10);
+
+                // Добавляем слои карты
+                const satellite = L.tileLayer('https://www.google.cn/maps/vt?lyrs=s@189&gl=cn&x={x}&y={y}&z={z}', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                });
+
+                const streets = L.tileLayer('https://mt1.google.com/vt/lyrs=r&x={x}&y={y}&z={z}', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                });
+
+                // Добавляем слой по умолчанию
+                streets.addTo(map);
+
+                // Добавляем контроль слоев
+                const baseLayers = {
+                    "Уличная карта": streets,
+                    "Спутниковая карта": satellite
+                };
+                L.control.layers(baseLayers).addTo(map);
+
+                // Добавляем начальный маркер
+                addMarker(55.755819, 37.617644, 'Москва');
+
+                // Обработчик клика на карту
+                map.on('click', function(e) {
+                    addMarker(e.latlng.lat, e.latlng.lng);
+                    getAddress(e.latlng.lat, e.latlng.lng);
+                });
+
+                // Обработчик нажатия Enter в поле поиска
+                document.getElementById('search').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        searchLocation();
+                    }
+                });
+
+                showMessage('Карта успешно загружена!', 'success');
+
+            } catch (error) {
+                showMessage('Ошибка загрузки карты: ' + error.message, 'error');
+                console.error('Ошибка:', error);
+            }
+        }
+
+        // Добавление маркера
+        function addMarker(lat, lng) {
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+
+            currentMarker = L.marker([lat, lng]).addTo(map);
+            currentCoords = { lat: lat, lng: lng };
+
+            // Обновляем координаты
+            const coordsText = lat.toFixed(6) + ', ' + lng.toFixed(6);
+            document.getElementById('coords').textContent = coordsText;
+
+            // Обновляем ссылку
+            document.getElementById('generateLink').href = `/generate?lat=${lat}&lng=${lng}`;
+
+            // Перемещаем карту
+            map.setView([lat, lng], 13);
+        }
+
+        // Поиск местоположения
+        async function searchLocation() {
+            const query = document.getElementById('search').value.trim();
+            if (!query) return;
+
+            try {
+                const response = await fetch(
+                    'https://nominatim.openstreetmap.org/search?format=json&q=' +
+                    encodeURIComponent(query) + '&limit=1'
+                );
+
+                const data = await response.json();
+
+                if (data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+                    addMarker(lat, lng);
+                }
+            } catch (error) {
+                console.log('Ошибка поиска:', error);
+            }
+        }
+
+        // Получение текущего местоположения
+        function getMyLocation() {
+            if (!navigator.geolocation) return;
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    addMarker(lat, lng);
+                },
+                function(error) {
+                    console.log('Ошибка геолокации:', error);
+                }
+            );
+        }
+
+        // Копирование координат
+        function copyCoords() {
+            const text = currentCoords.lat.toFixed(6) + ', ' + currentCoords.lng.toFixed(6);
+
+            navigator.clipboard.writeText(text).then(() => {
+                showMessage('Координаты скопированы');
+            });
+        }
+
+        // Показать сообщение
+        function showMessage(text) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 2000);
+        }
+
+        // Инициализация при загрузке
+        window.onload = initMap;
+    </script>
+</body>
+</html>
